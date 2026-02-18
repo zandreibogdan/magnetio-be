@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  PRINT_READY
+  PRINTED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum MagnetShape {
+  RECTANGLE
+  CIRCLE
+  HEART
+  CUSTOM
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  name        String
+  description String?
+  shape       MagnetShape @default(RECTANGLE)
+  widthMm     Float
+  heightMm    Float
+  priceInCents Int
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  orderItems OrderItem[]
+}
+
+model DesignFile {
+  id               String   @id @default(cuid())
+  originalFilename String
+  storagePath      String
+  mimeType         String
+  fileSizeBytes    Int
+  widthPx          Int?
+  heightPx         Int?
+  dpiX             Int?
+  dpiY             Int?
+  createdAt        DateTime @default(now())
+
+  printReadyFile PrintReadyFile?
+  orderItems     OrderItem[]
+}
+
+model PrintReadyFile {
+  id            String   @id @default(cuid())
+  designFileId  String   @unique
+  storagePath   String
+  mimeType      String
+  fileSizeBytes Int
+  widthPx       Int
+  heightPx      Int
+  dpi           Int
+  createdAt     DateTime @default(now())
+
+  designFile DesignFile @relation(fields: [designFileId], references: [id])
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  status     OrderStatus @default(PENDING)
+  totalInCents Int
+  customerEmail String?
+  customerName  String?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  items OrderItem[]
+}
+
+model OrderItem {
+  id           String @id @default(cuid())
+  orderId      String
+  productId    String
+  designFileId String
+  quantity     Int    @default(1)
+  priceInCents Int
+
+  order      Order      @relation(fields: [orderId], references: [id])
+  product    Product    @relation(fields: [productId], references: [id])
+  designFile DesignFile @relation(fields: [designFileId], references: [id])
+}

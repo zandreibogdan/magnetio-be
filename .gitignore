@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+uploads
+*.js
+*.d.ts
+*.js.map
+!nest-cli.json
